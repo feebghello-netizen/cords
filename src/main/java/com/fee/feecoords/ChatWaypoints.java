@@ -28,8 +28,9 @@ public class ChatWaypoints {
         });
         // Added a tick later so the button lands under the message it belongs to
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (client.player != null && !LINES.isEmpty()) {
-                client.player.displayClientMessage(LINES.poll(), false);
+            // Only the lines already waiting, so this can never loop forever
+            for (int n = client.player == null ? 0 : LINES.size(); n > 0; n--) {
+                client.gui.getChat().addMessage(LINES.poll());
             }
             if (pending != null) {
                 client.setScreen(pending);
@@ -70,6 +71,9 @@ public class ChatWaypoints {
     }
 
     private static void scan(String text) {
+        // Never react to our own button lines
+        if (text.startsWith("[+ Waypoint")) return;
+        if (LINES.size() >= 8) return;
         Matcher m = COORDS.matcher(text);
         int found = 0;
         while (found < 4 && m.find()) {
