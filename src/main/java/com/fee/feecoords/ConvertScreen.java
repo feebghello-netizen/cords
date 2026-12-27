@@ -24,14 +24,14 @@ public class ConvertScreen extends Screen {
         y = box(-35, "Y", y == null ? String.valueOf(pos.getY()) : y.getValue());
         z = box(35, "Z", z == null ? String.valueOf(pos.getZ()) : z.getValue());
         int left = width / 2 - 154;
-        addRenderableWidget(new NeonButton(left, 90, 150, 22, "Overworld \u27a1 Nether", 0xFFFF4FD8, () -> convert(true)));
-        addRenderableWidget(new NeonButton(left + 158, 90, 150, 22, "Nether \u27a1 Overworld", 0xFFB6FF3D, () -> convert(false)));
-        waypoint = addRenderableWidget(new NeonButton(left, 146, 150, 22, "+ add waypoint", 0xFF3DF5FF, () -> {
-            result = Markers.add(minecraft, "", wx, wy, wz, wdim);
+        addRenderableWidget(new NeonButton(left, 90, 150, 22, "Overworld \u27a1 Nether", 0xFFEDEDED, () -> convert(true)));
+        addRenderableWidget(new NeonButton(left + 158, 90, 150, 22, "Nether \u27a1 Overworld", 0xFFEDEDED, () -> convert(false)));
+        waypoint = addRenderableWidget(new NeonButton(left, 146, 150, 22, "+ add waypoint", 0xFFEDEDED, () -> {
+            result = LunarWaypoints.queue(minecraft, "", wx, wy, wz, wdim);
             waypoint.active = false;
         }));
         waypoint.active = false;
-        addRenderableWidget(new NeonButton(left + 158, 146, 150, 22, "back", 0xFF9B5CFF, this::onClose));
+        addRenderableWidget(new NeonButton(left + 158, 146, 150, 22, "back", 0xFFEDEDED, this::onClose));
     }
 
     private EditBox box(int offset, String label, String value) {
@@ -65,11 +65,11 @@ public class ConvertScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
-        g.drawCenteredString(font, "\u2726 CONVERTER \u2726", width / 2, 20, 0xFFFF4FD8);
-        g.drawString(font, "X", width / 2 - 105, 38, 0xFF3DF5FF);
-        g.drawString(font, "Y", width / 2 - 35, 38, 0xFF3DF5FF);
-        g.drawString(font, "Z", width / 2 + 35, 38, 0xFF3DF5FF);
-        g.drawCenteredString(font, result.isEmpty() ? "pick a direction" : result, width / 2, 125, 0xFFB6FF3D);
+        g.drawCenteredString(font, "Converter", width / 2, 20, 0xFFEDEDED);
+        g.drawString(font, "X", width / 2 - 105, 38, 0xFFEDEDED);
+        g.drawString(font, "Y", width / 2 - 35, 38, 0xFFEDEDED);
+        g.drawString(font, "Z", width / 2 + 35, 38, 0xFFEDEDED);
+        g.drawCenteredString(font, result.isEmpty() ? "pick a direction" : result, width / 2, 125, 0xFFEDEDED);
     }
 
     @Override

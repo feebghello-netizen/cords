@@ -21,14 +21,14 @@ public class AddWaypointScreen extends Screen {
         name = new EditBox(font, width / 2 - 100, 70, 200, 20, Component.literal("Name"));
         name.setHint(Component.literal("name (optional)"));
         addRenderableWidget(name);
-        addRenderableWidget(new NeonButton(width / 2 - 154, 100, 100, 20, "Overworld", 0xFFB6FF3D, () -> add(0)));
-        addRenderableWidget(new NeonButton(width / 2 - 50, 100, 100, 20, "Nether", 0xFFFF4FD8, () -> add(-1)));
-        addRenderableWidget(new NeonButton(width / 2 + 54, 100, 100, 20, "End", 0xFF9B5CFF, () -> add(1)));
-        addRenderableWidget(new NeonButton(width / 2 - 50, 130, 100, 20, "Cancel", 0xFF3DF5FF, this::onClose));
+        addRenderableWidget(new NeonButton(width / 2 - 154, 100, 100, 20, "Overworld", 0xFFEDEDED, () -> add(0)));
+        addRenderableWidget(new NeonButton(width / 2 - 50, 100, 100, 20, "Nether", 0xFFEDEDED, () -> add(-1)));
+        addRenderableWidget(new NeonButton(width / 2 + 54, 100, 100, 20, "End", 0xFFEDEDED, () -> add(1)));
+        addRenderableWidget(new NeonButton(width / 2 - 50, 130, 100, 20, "Cancel", 0xFFEDEDED, this::onClose));
     }
 
     private void add(int dim) {
-        String result = Markers.add(minecraft, name.getValue(), x, y, z, dim);
+        String result = LunarWaypoints.queue(minecraft, name.getValue(), x, y, z, dim);
         if (minecraft.player != null) minecraft.player.displayClientMessage(Component.literal(result), false);
         onClose();
     }
@@ -42,6 +42,6 @@ public class AddWaypointScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
         g.drawCenteredString(font, title, width / 2, 30, 0xFFFFFFFF);
-        g.drawCenteredString(font, x + " " + y + " " + z, width / 2, 46, 0xFF3DF5FF);
+        g.drawCenteredString(font, x + " " + y + " " + z, width / 2, 46, 0xFFEDEDED);
     }
 }

@@ -1,7 +1,6 @@
 package com.fee.feecoords;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
@@ -61,23 +60,12 @@ public class ChatWaypoints {
                     .then(ClientCommandManager.argument("z", IntegerArgumentType.integer())
                     .executes(c -> {
                         var source = c.getSource();
-                        source.sendFeedback(Component.literal(Markers.add(source.getClient(), "",
+                        source.sendFeedback(Component.literal(LunarWaypoints.queue(source.getClient(), "",
                             IntegerArgumentType.getInteger(c, "x"), source.getPlayer().blockPosition().getY(),
                             IntegerArgumentType.getInteger(c, "z"), dim)));
                         return 1;
                     }))));
             }
-            cord.then(ClientCommandManager.literal("remove")
-                .then(ClientCommandManager.argument("name", StringArgumentType.greedyString())
-                .executes(c -> {
-                    c.getSource().sendFeedback(Component.literal(
-                        Markers.remove(c.getSource().getClient(), StringArgumentType.getString(c, "name"))));
-                    return 1;
-                })));
-            cord.then(ClientCommandManager.literal("clear").executes(c -> {
-                c.getSource().sendFeedback(Component.literal(Markers.remove(c.getSource().getClient(), null)));
-                return 1;
-            }));
             dispatcher.register(cord);
         });
     }
@@ -92,7 +80,7 @@ public class ChatWaypoints {
             String coords = m.group(1) + " " + y + " " + m.group(3);
             if (out == null) out = message.copy();
             out.append(Component.literal(" [+WP]").withStyle(style -> style
-                .withColor(ChatFormatting.GREEN)
+                .withColor(ChatFormatting.RED)
                 .withClickEvent(new ClickEvent.RunCommand("/feewp " + coords))));
             found++;
         }

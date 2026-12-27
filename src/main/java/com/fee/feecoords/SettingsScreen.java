@@ -14,7 +14,7 @@ public class SettingsScreen extends Screen {
     private final Screen parent;
     private EditBox input;
     private int scroll = 0;
-    private static final int PINK = 0xFFFF4FD8, CYAN = 0xFF3DF5FF, LIME = 0xFFB6FF3D, PURPLE = 0xFF9B5CFF;
+    private static final int PINK = 0xFFEDEDED, CYAN = 0xFFEDEDED, LIME = 0xFFEDEDED, PURPLE = 0xFFEDEDED;
 
     public SettingsScreen(Screen parent) {
         super(Component.literal("Trusted Players"));
@@ -33,7 +33,7 @@ public class SettingsScreen extends Screen {
         input = new EditBox(font, left + 8, 56, 214, 12, Component.literal("Name"));
         input.setBordered(false);
         input.setMaxLength(17);
-        input.setHint(Component.literal("drop a username..."));
+        input.setHint(Component.literal("username"));
         input.setValue(typed);
         addRenderableWidget(input);
         addRenderableWidget(new NeonButton(left + 234, 50, 74, 20, "+ add", LIME, this::addName));
@@ -98,14 +98,14 @@ public class SettingsScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         int left = width / 2 - 154;
         // Input card goes under the text box
-        g.fill(left, 50, left + 228, 70, 0xE01A1630);
-        g.fill(left, 68, left + 228, 70, PURPLE);
+        g.fill(left, 50, left + 228, 70, 0xFF1A1A1A);
+        g.fill(left, 68, left + 228, 70, 0xFF3A3A3A);
         super.render(g, mouseX, mouseY, delta);
-        g.drawCenteredString(font, "\u2726 FEECOORDS \u2726", width / 2, 14, PINK);
-        g.drawCenteredString(font, "your trusted squad  |  " + names().size() + " in", width / 2, 28, CYAN);
-        g.drawString(font, "THE SQUAD", left, 78, 0xFF8F88B8);
+        g.drawCenteredString(font, "FeeCoords", width / 2, 14, PINK);
+        g.drawCenteredString(font, "trusted players: " + names().size(), width / 2, 28, CYAN);
+        g.drawString(font, "Trusted", left, 78, 0xFF8A8A8A);
         if (names().isEmpty()) {
-            g.drawCenteredString(font, "no besties yet. add one up there", width / 2, 108, 0xFF8F88B8);
+            g.drawCenteredString(font, "No trusted players yet", width / 2, 108, 0xFF8A8A8A);
         }
     }
 

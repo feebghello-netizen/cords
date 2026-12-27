@@ -19,14 +19,13 @@ public class NeonButton extends AbstractWidget {
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        int x = getX(), y = getY(), r = x + width, b = y + height;
-        boolean hot = isHoveredOrFocused();
-        // Two overlapping fills give cut corners
-        g.fill(x + 1, y, r - 1, b, hot ? color : 0xE01A1630);
-        g.fill(x, y + 1, r, b - 1, hot ? color : 0xE01A1630);
-        g.fill(x + 3, b - 2, r - 3, b - 1, color);
+        int x = getX(), y = getY();
+        boolean hot = active && isHoveredOrFocused();
+        // Flat dark button with a thin outline
+        g.fill(x, y, x + width, y + height, hot ? 0xFFEDEDED : 0xFF3A3A3A);
+        g.fill(x + 1, y + 1, x + width - 1, y + height - 1, hot ? 0xFF2A2A2A : 0xFF171717);
         g.drawCenteredString(Minecraft.getInstance().font, getMessage(),
-            x + width / 2, y + (height - 8) / 2, hot ? 0xFF0D0B1A : 0xFFFFFFFF);
+            x + width / 2, y + (height - 8) / 2, active ? 0xFFEDEDED : 0xFF6A6A6A);
     }
 
     @Override
