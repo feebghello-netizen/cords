@@ -35,6 +35,8 @@ public class FeeCoords implements ClientModInitializer {
         load();
         ChatWaypoints.init();
         Markers.init();
+        KeyMapping hereKey = key("key.feecoords.here", GLFW.GLFW_KEY_G);
+        KeyMapping markersKey = key("key.feecoords.markers", GLFW.GLFW_KEY_Y);
         KeyMapping menuKey = key("key.feecoords.menu", GLFW.GLFW_KEY_N);
         KeyMapping publicKey = key("key.feecoords.public", GLFW.GLFW_KEY_K);
         KeyMapping privateKey = key("key.feecoords.private", GLFW.GLFW_KEY_J);
@@ -75,6 +77,15 @@ public class FeeCoords implements ClientModInitializer {
                 client.player.displayClientMessage(Component.literal(
                     "FeeCoords: whispering " + queue.size() + " players, press again to stop"), false);
             }
+            while (hereKey.consumeClick()) {
+                if (client.player == null) continue;
+                var pos = client.player.blockPosition();
+                String dim = client.player.level().dimension().identifier().getPath();
+                client.player.displayClientMessage(Component.literal(LunarWaypoints.queue(client, "",
+                    pos.getX(), pos.getY(), pos.getZ(),
+                    dim.equals("the_nether") ? -1 : dim.equals("the_end") ? 1 : 0)), false);
+            }
+            while (markersKey.consumeClick()) Markers.hidden = !Markers.hidden;
             while (menuKey.consumeClick()) {
                 if (client.player != null) client.setScreen(new WaypointsScreen(null));
             }

@@ -8,6 +8,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Draws new waypoints straight away, until Lunar takes them over after a restart. */
 public class Markers {
+    public static boolean hidden = false;
+
     public static void init() {
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("feecoords", "markers"),
             (graphics, tick) -> draw(graphics));
@@ -15,7 +17,7 @@ public class Markers {
 
     private static void draw(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui) return;
+        if (mc.player == null || mc.options.hideGui || hidden) return;
         String dimension = mc.player.level().dimension().identifier().getPath();
         int dim = dimension.equals("the_nether") ? -1 : dimension.equals("the_end") ? 1 : 0;
         Vec3 eye = mc.player.getEyePosition();
