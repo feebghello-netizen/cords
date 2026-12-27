@@ -45,6 +45,10 @@ public class ConfigScreen extends Screen {
                 option("Chat Messages...", 0, () -> open(Page.MESSAGES, "Chat Messages"));
                 option("Key Binds...", 0, () -> minecraft.setScreen(new KeyBindsScreen(this, minecraft.options)));
                 option("Commands (/wp)...", 0, () -> open(Page.COMMANDS, "Commands"));
+                option("Fake Coords: " + onOff(c.fakeCoords), 0, () -> {
+                    if (c.fakeCoords) toggle(() -> c.fakeCoords = false);
+                    else minecraft.setScreen(new FakeCoordsScreen(this));
+                });
             }
             case MARKERS -> {
                 int color = Math.floorMod(c.markerColor, COLORS.length);

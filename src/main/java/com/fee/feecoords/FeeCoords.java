@@ -33,6 +33,9 @@ public class FeeCoords implements ClientModInitializer {
         public boolean randomLines = true;
         public boolean otherCoords = true;
         public int markerColor = 0;
+        public boolean fakeCoords = false;
+        public int fakeRange = 1000;
+        public String fakeX = "", fakeY = "", fakeZ = "";
         public java.util.List<String> lines = defaultLines();
     }
 
@@ -58,11 +61,11 @@ public class FeeCoords implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (publicKey.consumeClick()) {
-                if (client.player != null) client.player.connection.sendChat(goofyLine() + " " + text(client));
+                if (client.player != null) client.player.connection.sendChat(goofyLine() + " " + text(client, true));
             }
             while (privateKey.consumeClick()) {
                 if (client.player == null || !queue.isEmpty()) continue;
-                String text = text(client);
+                String text = text(client, false);
                 for (String name : config.players.split("[,\\s]+")) {
                     if (name.matches("\\.?[A-Za-z0-9_]{1,16}")) queue.add("msg " + name + " " + text);
                 }
@@ -79,7 +82,7 @@ public class FeeCoords implements ClientModInitializer {
                     client.player.displayClientMessage(Component.literal("FeeCoords: stopped"), false);
                     continue;
                 }
-                String text = text(client);
+                String text = text(client, true);
                 String me = client.player.getGameProfile().name();
                 for (var info : client.player.connection.getOnlinePlayers()) {
                     String name = info.getProfile().name();
@@ -143,10 +146,18 @@ public class FeeCoords implements ClientModInitializer {
         return config.lines.get(pick);
     }
 
-    private static String text(Minecraft client) {
+    // allowFake is false for trusted players, who always get the real spot
+    private static String text(Minecraft client, boolean allowFake) {
         var pos = client.player.blockPosition();
         String dim = client.player.level().dimension().identifier().getPath();
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        if (allowFake && config.fakeCoords) {
+            // Always reported as Overworld, so nothing about the real spot gets out
+            dim = "overworld";
+            x = fake(config.fakeX, -config.fakeRange, config.fakeRange);
+            y = fake(config.fakeY, 60, 90);
+            z = fake(config.fakeZ, -config.fakeRange, config.fakeRange);
+        }
         if (!config.otherCoords) return x + " " + y + " " + z + " (" + dim + ")";
         if (dim.equals("overworld")) {
             return "Overworld: " + x + " " + y + " " + z
@@ -156,6 +167,15 @@ public class FeeCoords implements ClientModInitializer {
             return "Nether: " + x + " " + y + " " + z + " | Overworld: " + x * 8 + " " + y + " " + z * 8;
         }
         return "End: " + x + " " + y + " " + z;
+    }
+
+    private static int fake(String fixed, int min, int max) {
+        try {
+            if (!fixed.isEmpty()) return Integer.parseInt(fixed);
+        } catch (NumberFormatException e) {
+            // Hand-edited settings file: fall back to random
+        }
+        return ThreadLocalRandom.current().nextInt(min, max + 1);
     }
 
     private static void load() {
