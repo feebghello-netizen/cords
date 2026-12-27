@@ -28,9 +28,14 @@ public class AddWaypointScreen extends Screen {
     }
 
     private void add(int dim) {
-        String result = LunarWaypoints.queue(minecraft, name.getValue(), x, y, z, dim);
+        String result = Markers.add(minecraft, name.getValue(), x, y, z, dim);
         if (minecraft.player != null) minecraft.player.displayClientMessage(Component.literal(result), false);
         onClose();
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        Theme.card(g, width, height, 18, 162);
     }
 
     @Override

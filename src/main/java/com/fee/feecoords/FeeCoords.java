@@ -34,6 +34,7 @@ public class FeeCoords implements ClientModInitializer {
     public void onInitializeClient() {
         load();
         ChatWaypoints.init();
+        Markers.init();
         KeyMapping publicKey = key("key.feecoords.public", GLFW.GLFW_KEY_K);
         KeyMapping privateKey = key("key.feecoords.private", GLFW.GLFW_KEY_J);
         KeyMapping everyoneKey = key("key.feecoords.everyone", GLFW.GLFW_KEY_U);

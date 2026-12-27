@@ -1,7 +1,6 @@
 package com.fee.feecoords;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -10,7 +9,7 @@ public class ConvertScreen extends Screen {
     private final Screen parent;
     private EditBox x, y, z;
     private String result = "";
-    private Button waypoint;
+    private NeonButton waypoint;
     private int wx, wy, wz, wdim;
 
     public ConvertScreen(Screen parent) {
@@ -24,17 +23,15 @@ public class ConvertScreen extends Screen {
         x = box(-105, "X", x == null ? String.valueOf(pos.getX()) : x.getValue());
         y = box(-35, "Y", y == null ? String.valueOf(pos.getY()) : y.getValue());
         z = box(35, "Z", z == null ? String.valueOf(pos.getZ()) : z.getValue());
-        addRenderableWidget(Button.builder(Component.literal("Overworld > Nether"), b -> convert(true))
-            .bounds(width / 2 - 154, 80, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Nether > Overworld"), b -> convert(false))
-            .bounds(width / 2 + 4, 80, 150, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Back"), b -> onClose())
-            .bounds(width / 2 - 50, 164, 100, 20).build());
-        waypoint = addRenderableWidget(Button.builder(Component.literal("+ Lunar waypoint"), b -> {
-                result = LunarWaypoints.queue(minecraft, "", wx, wy, wz, wdim);
-                b.active = false;
-            }).bounds(width / 2 - 75, 134, 150, 20).build());
+        int left = width / 2 - 154;
+        addRenderableWidget(new NeonButton(left, 90, 150, 22, "Overworld \u27a1 Nether", 0xFFFF4FD8, () -> convert(true)));
+        addRenderableWidget(new NeonButton(left + 158, 90, 150, 22, "Nether \u27a1 Overworld", 0xFFB6FF3D, () -> convert(false)));
+        waypoint = addRenderableWidget(new NeonButton(left, 146, 150, 22, "+ add waypoint", 0xFF3DF5FF, () -> {
+            result = Markers.add(minecraft, "", wx, wy, wz, wdim);
+            waypoint.active = false;
+        }));
         waypoint.active = false;
+        addRenderableWidget(new NeonButton(left + 158, 146, 150, 22, "back", 0xFF9B5CFF, this::onClose));
     }
 
     private EditBox box(int offset, String label, String value) {
@@ -61,11 +58,18 @@ public class ConvertScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        super.render(graphics, mouseX, mouseY, delta);
-        graphics.drawCenteredString(font, title, width / 2, 20, 0xFFFFFFFF);
-        graphics.drawCenteredString(font, "X  /  Y  /  Z", width / 2, 38, 0xFFAAAAAA);
-        graphics.drawCenteredString(font, result, width / 2, 115, 0xFF55FF55);
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        Theme.card(g, width, height, 8, 180);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        super.render(g, mouseX, mouseY, delta);
+        g.drawCenteredString(font, "\u2726 CONVERTER \u2726", width / 2, 20, 0xFFFF4FD8);
+        g.drawString(font, "X", width / 2 - 105, 38, 0xFF3DF5FF);
+        g.drawString(font, "Y", width / 2 - 35, 38, 0xFF3DF5FF);
+        g.drawString(font, "Z", width / 2 + 35, 38, 0xFF3DF5FF);
+        g.drawCenteredString(font, result.isEmpty() ? "pick a direction" : result, width / 2, 125, 0xFFB6FF3D);
     }
 
     @Override

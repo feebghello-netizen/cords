@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "feecoords",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "FeeCoords",
   "description": "Share your coordinates in chat or to several players.",
   "environment": "client",

@@ -91,7 +91,7 @@ public class SettingsScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        g.fillGradient(0, 0, width, height, 0xF0140A2E, 0xF0061A2B);
+        Theme.card(g, width, height, 6, height - 4);
     }
 
     @Override

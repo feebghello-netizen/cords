@@ -1,7 +1,7 @@
 package com.fee.feecoords;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import java.util.ArrayDeque;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -18,20 +20,19 @@ public class ChatWaypoints {
     private static final Pattern COORDS = Pattern.compile(
         "(?<![\\w.-])(?:x[:=]?\\s*)?(-?\\d{1,8})(?:\\s*,\\s*|\\s+)(?:y[:=]?\\s*)?(-?\\d{1,3})"
         + "(?:\\s*,\\s*|\\s+)(?:z[:=]?\\s*)?(-?\\d{1,8})(?![\\w.])", Pattern.CASE_INSENSITIVE);
-    private static final ArrayDeque<Component> LINES = new ArrayDeque<>();
     private static Screen pending;
 
     public static void init() {
-        ClientReceiveMessageEvents.CHAT.register((message, signed, sender, params, time) -> scan(message.getString()));
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (!overlay) scan(message.getString());
+        // System messages can be edited in place
+        ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> overlay ? message : withButtons(message));
+        // Player chat cannot, so show our own copy with the buttons instead
+        ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signed, sender, params, time) -> {
+            Component changed = withButtons(message);
+            if (changed == message) return true;
+            Minecraft.getInstance().gui.getChat().addMessage(changed);
+            return false;
         });
-        // Added a tick later so the button lands under the message it belongs to
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            // Only the lines already waiting, so this can never loop forever
-            for (int n = client.player == null ? 0 : LINES.size(); n > 0; n--) {
-                client.gui.getChat().addMessage(LINES.poll());
-            }
             if (pending != null) {
                 client.setScreen(pending);
                 pending = null;
@@ -60,30 +61,41 @@ public class ChatWaypoints {
                     .then(ClientCommandManager.argument("z", IntegerArgumentType.integer())
                     .executes(c -> {
                         var source = c.getSource();
-                        source.sendFeedback(Component.literal(LunarWaypoints.queue(source.getClient(), "",
+                        source.sendFeedback(Component.literal(Markers.add(source.getClient(), "",
                             IntegerArgumentType.getInteger(c, "x"), source.getPlayer().blockPosition().getY(),
                             IntegerArgumentType.getInteger(c, "z"), dim)));
                         return 1;
                     }))));
             }
+            cord.then(ClientCommandManager.literal("remove")
+                .then(ClientCommandManager.argument("name", StringArgumentType.greedyString())
+                .executes(c -> {
+                    c.getSource().sendFeedback(Component.literal(
+                        Markers.remove(c.getSource().getClient(), StringArgumentType.getString(c, "name"))));
+                    return 1;
+                })));
+            cord.then(ClientCommandManager.literal("clear").executes(c -> {
+                c.getSource().sendFeedback(Component.literal(Markers.remove(c.getSource().getClient(), null)));
+                return 1;
+            }));
             dispatcher.register(cord);
         });
     }
 
-    private static void scan(String text) {
-        // Never react to our own button lines
-        if (text.startsWith("[+ Waypoint")) return;
-        if (LINES.size() >= 8) return;
-        Matcher m = COORDS.matcher(text);
+    private static Component withButtons(Component message) {
+        Matcher m = COORDS.matcher(message.getString());
+        MutableComponent out = null;
         int found = 0;
-        while (found < 4 && m.find()) {
+        while (found < 2 && m.find()) {
             int y = Integer.parseInt(m.group(2));
             if (y < -64 || y > 320) continue;
             String coords = m.group(1) + " " + y + " " + m.group(3);
-            LINES.add(Component.literal("[+ Waypoint " + coords + "]").withStyle(style -> style
+            if (out == null) out = message.copy();
+            out.append(Component.literal(" [+WP]").withStyle(style -> style
                 .withColor(ChatFormatting.GREEN)
                 .withClickEvent(new ClickEvent.RunCommand("/feewp " + coords))));
             found++;
         }
+        return out == null ? message : out;
     }
 }
