@@ -30,8 +30,7 @@ public class SettingsScreen extends Screen {
     protected void init() {
         int left = width / 2 - 154;
         String typed = input == null ? "" : input.getValue();
-        input = new EditBox(font, left + 8, 56, 214, 12, Component.literal("Name"));
-        input.setBordered(false);
+        input = new EditBox(font, left, 50, 228, 20, Component.literal("Name"));
         input.setMaxLength(17);
         input.setHint(Component.literal("username"));
         input.setValue(typed);
@@ -99,13 +98,11 @@ public class SettingsScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         int left = width / 2 - 154;
-        // Input card goes under the text box
-        g.fill(left, 50, left + 228, 70, 0xFF1A1A1A);
         g.fill(left, 68, left + 228, 70, 0xFF3A3A3A);
         super.render(g, mouseX, mouseY, delta);
-        g.drawCenteredString(font, "FeeCoords", width / 2, 14, PINK);
-        g.drawCenteredString(font, "trusted players: " + names().size(), width / 2, 28, CYAN);
-        g.drawString(font, "Trusted", left, 78, 0xFF8A8A8A);
+        g.drawCenteredString(font, "FeeCoords", width / 2, 8, PINK);
+        g.drawCenteredString(font, "trusted players: " + names().size(), width / 2, 20, CYAN);
+        g.drawString(font, "Trusted", left, 77, 0xFF8A8A8A);
         if (names().isEmpty()) {
             g.drawCenteredString(font, "No trusted players yet", width / 2, 108, 0xFF8A8A8A);
         }

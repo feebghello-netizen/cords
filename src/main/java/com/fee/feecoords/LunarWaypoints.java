@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.List;
@@ -22,6 +23,19 @@ public class LunarWaypoints {
     private static final List<Pending> PENDING = new ArrayList<>();
     // waypoint id -> what to do with it when the file is written
     private static final Set<String> HIDE = new HashSet<>(), SHOW = new HashSet<>(), DELETE = new HashSet<>();
+
+    private static final Map<String, Row> EDITS = new HashMap<>();
+
+    public static synchronized void edit(String id, String name, int x, int y, int z, int dim) {
+        for (int i = 0; i < PENDING.size(); i++) {
+            Pending p = PENDING.get(i);
+            if (p.id().equals(id)) {
+                PENDING.set(i, new Pending(id, p.server(), name, x, y, z, dim));
+                return;
+            }
+        }
+        EDITS.put(id, new Row(id, name, x, y, z, dim, true, false));
+    }
 
     public record Row(String id, String name, int x, int y, int z, int dim, boolean visible, boolean fresh) {}
 
@@ -44,6 +58,11 @@ public class LunarWaypoints {
                     JsonObject w = e.getValue().getAsJsonObject();
                     JsonObject at = w.getAsJsonObject("location");
                     boolean visible = SHOW.contains(id) || !HIDE.contains(id) && w.get("visible").getAsBoolean();
+                    Row changed = EDITS.get(id);
+                    if (changed != null) {
+                        rows.add(new Row(id, changed.name(), changed.x(), changed.y(), changed.z(), changed.dim(), visible, false));
+                        continue;
+                    }
                     rows.add(new Row(id, w.has("name") ? w.get("name").getAsString() : id,
                         at.get("x").getAsInt(), at.get("y").getAsInt(), at.get("z").getAsInt(),
                         w.get("dimension").getAsInt(), visible, false));
@@ -109,7 +128,7 @@ public class LunarWaypoints {
     }
 
     public static synchronized void flush() {
-        if (PENDING.isEmpty() && HIDE.isEmpty() && SHOW.isEmpty() && DELETE.isEmpty()) return;
+        if (PENDING.isEmpty() && HIDE.isEmpty() && SHOW.isEmpty() && DELETE.isEmpty() && EDITS.isEmpty()) return;
         try {
             Files.copy(FILE, FILE.resolveSibling("waypoints.feecoords-backup.json"),
                 StandardCopyOption.REPLACE_EXISTING);
@@ -144,6 +163,18 @@ public class LunarWaypoints {
             for (Map.Entry<String, JsonElement> serverEntry : all.entrySet()) {
                 JsonObject list = child(serverEntry.getValue().getAsJsonObject(), "");
                 for (String id : DELETE) list.remove(id);
+                for (Row r : EDITS.values()) {
+                    if (!list.has(r.id())) continue;
+                    JsonObject w = list.getAsJsonObject(r.id());
+                    w.addProperty("name", r.name());
+                    w.add("location", json("{'x':" + r.x() + ".0,'y':" + r.y() + ".0,'z':" + r.z() + ".0}"));
+                    // Leave custom server worlds alone unless the dimension was really changed
+                    if (w.get("dimension").getAsInt() != r.dim()) {
+                        w.addProperty("dimension", r.dim());
+                        w.addProperty("dimensionKey", r.dim() == -1 ? "minecraft:the_nether"
+                            : r.dim() == 1 ? "minecraft:the_end" : "minecraft:overworld");
+                    }
+                }
                 for (String id : HIDE) if (list.has(id)) list.getAsJsonObject(id).addProperty("visible", false);
                 for (String id : SHOW) if (list.has(id)) list.getAsJsonObject(id).addProperty("visible", true);
             }

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.concurrent.ThreadLocalRandom;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -21,8 +22,18 @@ import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class FeeCoords implements ClientModInitializer {
+    public static java.util.List<String> defaultLines() {
+        return new java.util.ArrayList<>(java.util.List.of(
+            "F tier at", "fight me at", "meet me at", "best player at", "skill issue at",
+        "certified noob at", "cooked at", "touching grass at", "lost again at", "goofy goober at"));
+    }
+
     public static class Config {
         public String players = "";
+        public boolean randomLines = true;
+        public boolean otherCoords = true;
+        public int markerColor = 0;
+        public java.util.List<String> lines = defaultLines();
     }
 
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("feecoords.json");
@@ -47,7 +58,7 @@ public class FeeCoords implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (publicKey.consumeClick()) {
-                if (client.player != null) client.player.connection.sendChat(text(client));
+                if (client.player != null) client.player.connection.sendChat(goofyLine() + " " + text(client));
             }
             while (privateKey.consumeClick()) {
                 if (client.player == null || !queue.isEmpty()) continue;
@@ -119,10 +130,24 @@ public class FeeCoords implements ClientModInitializer {
             new KeyMapping(id, InputConstants.Type.KEYSYM, code, CATEGORY));
     }
 
+    private static int lastLine = -1;
+
+    // Random opener for public chat, never the same one twice in a row
+    private static String goofyLine() {
+        int size = config.lines.size();
+        if (!config.randomLines || size == 0) return "I am at";
+        int pick = ThreadLocalRandom.current().nextInt(size);
+        // Step on by one rather than repeat the last line
+        if (pick == lastLine && size > 1) pick = (pick + 1) % size;
+        lastLine = pick;
+        return config.lines.get(pick);
+    }
+
     private static String text(Minecraft client) {
         var pos = client.player.blockPosition();
         String dim = client.player.level().dimension().identifier().getPath();
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        if (!config.otherCoords) return x + " " + y + " " + z + " (" + dim + ")";
         if (dim.equals("overworld")) {
             return "Overworld: " + x + " " + y + " " + z
                 + " | Nether: " + Math.floorDiv(x, 8) + " " + y + " " + Math.floorDiv(z, 8);

@@ -8,6 +8,8 @@ import net.minecraft.network.chat.Component;
 public class AddWaypointScreen extends Screen {
     private final int x, y, z;
     private EditBox bx, by, bz;
+    private LunarWaypoints.Row editing;
+    private Screen back;
     private EditBox name;
 
     public AddWaypointScreen(int x, int y, int z) {
@@ -17,10 +19,23 @@ public class AddWaypointScreen extends Screen {
         this.z = z;
     }
 
+    /** Edit an existing waypoint, then return to the list. */
+    public AddWaypointScreen(Screen back, LunarWaypoints.Row row) {
+        this(row.x(), row.y(), row.z());
+        this.back = back;
+        this.editing = row;
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.setScreen(back);
+    }
+
     @Override
     protected void init() {
         name = new EditBox(font, width / 2 - 100, 70, 200, 20, Component.literal("Name"));
         name.setHint(Component.literal("name (optional)"));
+        if (editing != null) name.setValue(editing.name());
         addRenderableWidget(name);
         bx = coord(-100, x);
         by = coord(-32, y);
@@ -38,14 +53,21 @@ public class AddWaypointScreen extends Screen {
     }
 
     private void add(int dim) {
-        String result;
+        int nx, ny, nz;
         try {
-            result = LunarWaypoints.queue(minecraft, name.getValue(), Integer.parseInt(bx.getValue().trim()),
-                Integer.parseInt(by.getValue().trim()), Integer.parseInt(bz.getValue().trim()), dim);
+            nx = Integer.parseInt(bx.getValue().trim());
+            ny = Integer.parseInt(by.getValue().trim());
+            nz = Integer.parseInt(bz.getValue().trim());
         } catch (NumberFormatException e) {
             return; // stay open until X Y Z are whole numbers
         }
-        if (minecraft.player != null) minecraft.player.displayClientMessage(Component.literal(result), false);
+        if (editing != null) {
+            String newName = name.getValue().trim();
+            LunarWaypoints.edit(editing.id(), newName.isEmpty() ? editing.name() : newName, nx, ny, nz, dim);
+        } else {
+            String result = LunarWaypoints.queue(minecraft, name.getValue(), nx, ny, nz, dim);
+            if (minecraft.player != null) minecraft.player.displayClientMessage(Component.literal(result), false);
+        }
         onClose();
     }
 
@@ -58,6 +80,6 @@ public class AddWaypointScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
         g.drawCenteredString(font, title, width / 2, 30, 0xFFFFFFFF);
-        g.drawCenteredString(font, "name, then X  Y  Z", width / 2, 50, 0xFF8A8A8A);
+        g.drawCenteredString(font, editing == null ? "name, then X  Y  Z" : "edit, then pick a dimension to save", width / 2, 50, 0xFF8A8A8A);
     }
 }

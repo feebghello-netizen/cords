@@ -5,6 +5,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.ChatFormatting;
@@ -50,24 +51,34 @@ public class ChatWaypoints {
                     return 1;
                 })))));
 
-            var cord = ClientCommandManager.literal("cord");
-            String[] names = {"overworld", "nether", "end"};
-            int[] ids = {0, -1, 1};
-            for (int i = 0; i < names.length; i++) {
-                int dim = ids[i];
-                cord.then(ClientCommandManager.literal(names[i])
+            // /wp saves as typed, /wpn gives the Nether spot, /wpo gives the Overworld spot
+            for (String word : new String[] {"wp", "wpow", "wpn", "wpo"}) {
+                dispatcher.register(ClientCommandManager.literal(word)
                     .then(ClientCommandManager.argument("x", IntegerArgumentType.integer())
                     .then(ClientCommandManager.argument("z", IntegerArgumentType.integer())
-                    .executes(c -> {
-                        var source = c.getSource();
-                        source.sendFeedback(Component.literal(LunarWaypoints.queue(source.getClient(), "",
-                            IntegerArgumentType.getInteger(c, "x"), source.getPlayer().blockPosition().getY(),
-                            IntegerArgumentType.getInteger(c, "z"), dim)));
-                        return 1;
-                    }))));
+                    .executes(c -> quick(c.getSource(), word,
+                        IntegerArgumentType.getInteger(c, "x"), IntegerArgumentType.getInteger(c, "z"))))));
             }
-            dispatcher.register(cord);
         });
+    }
+
+    private static int quick(FabricClientCommandSource source, String word, int x, int z) {
+        String here = source.getPlayer().level().dimension().identifier().getPath();
+        int dim = here.equals("the_nether") ? -1 : here.equals("the_end") ? 1 : 0;
+        if (word.equals("wpow")) {
+            dim = 0; // Overworld from anywhere, numbers unchanged
+        } else if (word.equals("wpn")) {
+            x = Math.floorDiv(x, 8);
+            z = Math.floorDiv(z, 8);
+            dim = -1;
+        } else if (word.equals("wpo")) {
+            x *= 8;
+            z *= 8;
+            dim = 0;
+        }
+        String result = LunarWaypoints.queue(source.getClient(), "", x, source.getPlayer().blockPosition().getY(), z, dim);
+        source.sendFeedback(Component.literal(x + ", " + z + ": " + result));
+        return 1;
     }
 
     private static Component withButtons(Component message) {

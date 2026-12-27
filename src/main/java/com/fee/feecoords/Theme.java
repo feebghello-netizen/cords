@@ -3,11 +3,13 @@ package com.fee.feecoords;
 import net.minecraft.client.gui.GuiGraphics;
 
 public class Theme {
-    /** Dimmed screen with a plain centered panel. */
+    /** Vanilla-style list screen: dimmed world, darker middle, header and footer lines. */
     public static void card(GuiGraphics g, int width, int height, int top, int bottom) {
-        g.fill(0, 0, width, height, 0x90000000);
-        int l = width / 2 - 168, r = width / 2 + 168;
-        g.fill(l, top, r, bottom, 0xFF2E2E2E);
-        g.fill(l + 1, top + 1, r - 1, bottom - 1, 0xF20E0E0E);
+        g.fill(0, 0, width, height, 0x70000000);
+        g.fill(0, 32, width, height - 34, 0x70000000);
+        g.fill(0, 31, width, 32, 0x80FFFFFF);
+        g.fill(0, 32, width, 33, 0xC0000000);
+        g.fill(0, height - 34, width, height - 33, 0xC0000000);
+        g.fill(0, height - 33, width, height - 32, 0x80FFFFFF);
     }
 }

@@ -5,7 +5,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 public class NeonButton extends AbstractWidget {
     private final int color;
@@ -19,13 +21,13 @@ public class NeonButton extends AbstractWidget {
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        int x = getX(), y = getY();
-        boolean hot = active && isHoveredOrFocused();
-        // Flat dark button with a thin outline
-        g.fill(x, y, x + width, y + height, color == 0xFF55FF55 && active ? color : hot ? 0xFFEDEDED : 0xFF3A3A3A);
-        g.fill(x + 1, y + 1, x + width - 1, y + height - 1, hot ? 0xFF2A2A2A : 0xFF171717);
-        g.drawCenteredString(Minecraft.getInstance().font, getMessage(),
-            x + width / 2, y + (height - 8) / 2, !active ? 0xFF6A6A6A : color == 0xFF55FF55 ? color : 0xFFEDEDED);
+        // Vanilla stone button textures, so resource packs apply too
+        String sprite = !active ? "widget/button_disabled"
+            : isHoveredOrFocused() ? "widget/button_highlighted" : "widget/button";
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(sprite),
+            getX(), getY(), width, height);
+        g.drawCenteredString(Minecraft.getInstance().font, getMessage(), getX() + width / 2,
+            getY() + (height - 8) / 2, !active ? 0xFFA0A0A0 : color == 0 ? 0xFFFFFFFF : color);
     }
 
     @Override

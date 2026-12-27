@@ -23,6 +23,8 @@ public class WaypointsScreen extends Screen {
         for (int i = scroll; i < Math.min(rows.size(), scroll + fit); i++) {
             var w = rows.get(i);
             int y = 36 + (i - scroll) * 22;
+            addRenderableWidget(new NeonButton(left + 172, y, 38, 20, "Edit", 0,
+                () -> minecraft.setScreen(new AddWaypointScreen(this, w))));
             addRenderableWidget(new NeonButton(left + 214, y, 50, 20, w.visible() ? "Hide" : "Show", 0xFFEDEDED, () -> {
                 LunarWaypoints.setVisible(w.id(), !w.visible());
                 rebuildWidgets();
@@ -61,7 +63,7 @@ public class WaypointsScreen extends Screen {
             var w = rows.get(i);
             String where = w.dim() == -1 ? "Nether" : w.dim() == 1 ? "End" : "OW";
             String text = w.name() + "  " + w.x() + " " + w.y() + " " + w.z() + "  " + where;
-            g.drawString(font, font.plainSubstrByWidth(text, 208), left, 42 + (i - scroll) * 22,
+            g.drawString(font, font.plainSubstrByWidth(text, 168), left, 42 + (i - scroll) * 22,
                 w.visible() ? 0xFFEDEDED : 0xFF6A6A6A);
         }
         if (rows.isEmpty()) g.drawCenteredString(font, "No waypoints on this server", width / 2, height / 2, 0xFF8A8A8A);
