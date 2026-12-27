@@ -80,7 +80,7 @@ public class ChatWaypoints {
             String coords = m.group(1) + " " + y + " " + m.group(3);
             if (out == null) out = message.copy();
             out.append(Component.literal(" [+WP]").withStyle(style -> style
-                .withColor(ChatFormatting.RED)
+                .withColor(ChatFormatting.GREEN)
                 .withClickEvent(new ClickEvent.RunCommand("/feewp " + coords))));
             found++;
         }

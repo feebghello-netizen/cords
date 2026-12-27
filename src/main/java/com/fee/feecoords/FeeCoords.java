@@ -34,6 +34,8 @@ public class FeeCoords implements ClientModInitializer {
     public void onInitializeClient() {
         load();
         ChatWaypoints.init();
+        Markers.init();
+        KeyMapping menuKey = key("key.feecoords.menu", GLFW.GLFW_KEY_N);
         KeyMapping publicKey = key("key.feecoords.public", GLFW.GLFW_KEY_K);
         KeyMapping privateKey = key("key.feecoords.private", GLFW.GLFW_KEY_J);
         KeyMapping everyoneKey = key("key.feecoords.everyone", GLFW.GLFW_KEY_U);
@@ -72,6 +74,9 @@ public class FeeCoords implements ClientModInitializer {
                 }
                 client.player.displayClientMessage(Component.literal(
                     "FeeCoords: whispering " + queue.size() + " players, press again to stop"), false);
+            }
+            while (menuKey.consumeClick()) {
+                if (client.player != null) client.setScreen(new WaypointsScreen(null));
             }
             while (convertKey.consumeClick()) {
                 if (client.player != null) client.setScreen(new ConvertScreen(null));

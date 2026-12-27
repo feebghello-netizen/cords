@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -16,15 +18,71 @@ import net.minecraft.client.Minecraft;
 public class LunarWaypoints {
     private static final Path FILE = Path.of(System.getProperty("user.home"),
         ".lunarclient", "settings", "game", "waypoints.json");
-    private record Pending(String server, String name, int x, int y, int z, int dim) {}
+    private record Pending(String id, String server, String name, int x, int y, int z, int dim) {}
     private static final List<Pending> PENDING = new ArrayList<>();
+    // waypoint id -> what to do with it when the file is written
+    private static final Set<String> HIDE = new HashSet<>(), SHOW = new HashSet<>(), DELETE = new HashSet<>();
+
+    public record Row(String id, String name, int x, int y, int z, int dim, boolean visible, boolean fresh) {}
+
+    private static String server(Minecraft mc) {
+        return "mp:" + mc.getCurrentServer().ip.toLowerCase().replaceFirst(":25565$", "");
+    }
+
+    /** Lunar's waypoints for this server, plus the ones added since the game started. */
+    public static synchronized List<Row> list(Minecraft mc) {
+        List<Row> rows = new ArrayList<>();
+        if (mc.getCurrentServer() == null) return rows;
+        String server = server(mc);
+        try {
+            JsonObject all = child(JsonParser.parseString(Files.readString(FILE)).getAsJsonObject(), "waypoints");
+            for (String key : new String[] {server, server + ":25565"}) {
+                if (!all.has(key)) continue;
+                for (Map.Entry<String, JsonElement> e : child(all.getAsJsonObject(key), "").entrySet()) {
+                    String id = e.getKey();
+                    if (DELETE.contains(id)) continue;
+                    JsonObject w = e.getValue().getAsJsonObject();
+                    JsonObject at = w.getAsJsonObject("location");
+                    boolean visible = SHOW.contains(id) || !HIDE.contains(id) && w.get("visible").getAsBoolean();
+                    rows.add(new Row(id, w.has("name") ? w.get("name").getAsString() : id,
+                        at.get("x").getAsInt(), at.get("y").getAsInt(), at.get("z").getAsInt(),
+                        w.get("dimension").getAsInt(), visible, false));
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("FeeCoords: could not read Lunar waypoints: " + e);
+        }
+        rows.addAll(fresh(mc));
+        return rows;
+    }
+
+    /** Added this session, so Lunar is not drawing them yet. */
+    public static synchronized List<Row> fresh(Minecraft mc) {
+        List<Row> rows = new ArrayList<>();
+        if (mc.getCurrentServer() == null) return rows;
+        for (Pending p : PENDING) {
+            if (p.server().equals(server(mc))) {
+                rows.add(new Row(p.id(), p.name(), p.x(), p.y(), p.z(), p.dim(), !HIDE.contains(p.id()), true));
+            }
+        }
+        return rows;
+    }
+
+    public static synchronized void setVisible(String id, boolean visible) {
+        (visible ? SHOW : HIDE).add(id);
+        (visible ? HIDE : SHOW).remove(id);
+    }
+
+    public static synchronized void delete(String id) {
+        if (!PENDING.removeIf(p -> p.id().equals(id))) DELETE.add(id);
+    }
 
     /** dim: 0 overworld, -1 nether, 1 end. A blank name becomes the next free number. */
     public static synchronized String queue(Minecraft mc, String name, int x, int y, int z, int dim) {
         if (mc.getCurrentServer() == null) return "Waypoints work on servers only";
         if (!Files.exists(FILE)) return "Lunar waypoint file not found";
         // Lunar leaves the default port off its server names
-        String server = "mp:" + mc.getCurrentServer().ip.toLowerCase().replaceFirst(":25565$", "");
+        String server = server(mc);
 
         List<String> used = new ArrayList<>();
         try {
@@ -46,12 +104,12 @@ public class LunarWaypoints {
         for (int n = base.isEmpty() ? 1 : 2; result.isEmpty() || used.contains(result); n++) {
             result = base.isEmpty() ? String.valueOf(n) : base + " " + n;
         }
-        PENDING.add(new Pending(server, result, x, y, z, dim));
-        return "Waypoint " + result + " saved, in Lunar after you reopen the game";
+        PENDING.add(new Pending(UUID.randomUUID().toString(), server, result, x, y, z, dim));
+        return "Waypoint " + result + " added (moves into Lunar after a restart)";
     }
 
     public static synchronized void flush() {
-        if (PENDING.isEmpty()) return;
+        if (PENDING.isEmpty() && HIDE.isEmpty() && SHOW.isEmpty() && DELETE.isEmpty()) return;
         try {
             Files.copy(FILE, FILE.resolveSibling("waypoints.feecoords-backup.json"),
                 StandardCopyOption.REPLACE_EXISTING);
@@ -68,7 +126,7 @@ public class LunarWaypoints {
                     }
                     all.remove(old);
                 }
-                String id = UUID.randomUUID().toString();
+                String id = p.id();
                 JsonObject w = json("{'icon':'PI_MAP_PIN_SOLID','isLegacyWaypoint':false,"
                     + "'isSkyBlockWaypoint':false,'skyBlockLocation':'None','sortIndex':-1,'groupIndex':-1,"
                     + "'visible':true,'unremovable':false,'isDeathWaypoint':false,'type':'standard'}");
@@ -82,6 +140,12 @@ public class LunarWaypoints {
                 w.add("renderConfig", json("{'showBeam':true,'showText':true,'showDistance':true,"
                     + "'highlightBlock':true,'icon':'PI_MAP_PIN_SOLID','color':{'value':-1754827}}"));
                 list.add(id, w);
+            }
+            for (Map.Entry<String, JsonElement> serverEntry : all.entrySet()) {
+                JsonObject list = child(serverEntry.getValue().getAsJsonObject(), "");
+                for (String id : DELETE) list.remove(id);
+                for (String id : HIDE) if (list.has(id)) list.getAsJsonObject(id).addProperty("visible", false);
+                for (String id : SHOW) if (list.has(id)) list.getAsJsonObject(id).addProperty("visible", true);
             }
             Files.writeString(FILE, new Gson().toJson(root));
             PENDING.clear();

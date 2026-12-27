@@ -26,7 +26,7 @@ public class ConvertScreen extends Screen {
         int left = width / 2 - 154;
         addRenderableWidget(new NeonButton(left, 90, 150, 22, "Overworld \u27a1 Nether", 0xFFEDEDED, () -> convert(true)));
         addRenderableWidget(new NeonButton(left + 158, 90, 150, 22, "Nether \u27a1 Overworld", 0xFFEDEDED, () -> convert(false)));
-        waypoint = addRenderableWidget(new NeonButton(left, 146, 150, 22, "+ add waypoint", 0xFFEDEDED, () -> {
+        waypoint = addRenderableWidget(new NeonButton(left, 146, 150, 22, "+ add waypoint", 0xFF55FF55, () -> {
             result = LunarWaypoints.queue(minecraft, "", wx, wy, wz, wdim);
             waypoint.active = false;
         }));

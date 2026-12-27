@@ -22,10 +22,10 @@ public class NeonButton extends AbstractWidget {
         int x = getX(), y = getY();
         boolean hot = active && isHoveredOrFocused();
         // Flat dark button with a thin outline
-        g.fill(x, y, x + width, y + height, hot ? 0xFFEDEDED : 0xFF3A3A3A);
+        g.fill(x, y, x + width, y + height, color == 0xFF55FF55 && active ? color : hot ? 0xFFEDEDED : 0xFF3A3A3A);
         g.fill(x + 1, y + 1, x + width - 1, y + height - 1, hot ? 0xFF2A2A2A : 0xFF171717);
         g.drawCenteredString(Minecraft.getInstance().font, getMessage(),
-            x + width / 2, y + (height - 8) / 2, active ? 0xFFEDEDED : 0xFF6A6A6A);
+            x + width / 2, y + (height - 8) / 2, !active ? 0xFF6A6A6A : color == 0xFF55FF55 ? color : 0xFFEDEDED);
     }
 
     @Override

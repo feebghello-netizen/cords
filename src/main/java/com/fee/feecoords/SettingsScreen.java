@@ -36,6 +36,8 @@ public class SettingsScreen extends Screen {
         input.setHint(Component.literal("username"));
         input.setValue(typed);
         addRenderableWidget(input);
+        addRenderableWidget(new NeonButton(width - 90, 8, 82, 20, "Waypoints", 0xFFEDEDED,
+            () -> minecraft.setScreen(new WaypointsScreen(this))));
         addRenderableWidget(new NeonButton(left + 234, 50, 74, 20, "+ add", LIME, this::addName));
 
         List<String> list = names();
