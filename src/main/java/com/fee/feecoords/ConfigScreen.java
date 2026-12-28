@@ -2,15 +2,15 @@ package com.fee.feecoords;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.network.chat.Component;
 
 /** Settings pages laid out like a shader settings screen. */
 public class ConfigScreen extends Screen {
-    static final int[] COLORS = {0xE53935, 0x202020, 0x55FF55, 0xFFFFFF};
-    private static final String[] COLOR_NAMES = {"Red", "Black", "Green", "White"};
+    static final int[] COLORS = {0xE53935, 0x202020, 0x55FF55, 0xFFFFFF, 0x55FFFF, 0xFFAA00, 0xFF55FF};
+    static final int[] RANGES = {0, 500, 1000, 5000};
+    private static final String[] COLOR_NAMES = {"Red", "Black", "Green", "White", "Aqua", "Gold", "Pink"};
     private static final int GOLD = 0xFFFFD54A, GREEN = 0xFF55FF55, AQUA = 0xFF55FFFF;
-    private enum Page { MAIN, MARKERS, WAYPOINTS, MESSAGES, COMMANDS }
+    private enum Page { MAIN, MARKERS, WAYPOINTS, MESSAGES, COMMANDS, BUTTONS, DEATH, WHISPER, CONVERT }
     private final Screen parent;
     private final Page page;
     private int count, top;
@@ -38,22 +38,34 @@ public class ConfigScreen extends Screen {
                     GOLD, () -> minecraft.setScreen(new SettingsScreen(this))));
                 top = 64;
                 option("Waypoints...", GREEN, () -> minecraft.setScreen(new WaypointsScreen(this)));
-                var convert = option("Convert Coords...", AQUA, () -> minecraft.setScreen(new ConvertScreen(this)));
-                convert.active = inGame;
+                option("Convert Coords...", AQUA, () -> open(Page.CONVERT, "Converter"));
                 option("Marker Settings...", 0, () -> open(Page.MARKERS, "Marker Settings"));
                 option("Waypoint Settings...", 0, () -> open(Page.WAYPOINTS, "Waypoint Settings"));
                 option("Chat Messages...", 0, () -> open(Page.MESSAGES, "Chat Messages"));
-                option("Key Binds...", 0, () -> minecraft.setScreen(new KeyBindsScreen(this, minecraft.options)));
+                option("Chat [+] Button...", 0, () -> open(Page.BUTTONS, "Chat Button"));
+                option("Death Settings...", 0, () -> open(Page.DEATH, "Death Settings"));
+                option("Whisper Settings...", 0, () -> open(Page.WHISPER, "Whisper Settings"));
+                option("Key Binds...", 0, () -> minecraft.setScreen(new KeysScreen(this)));
                 option("Commands (/wp)...", 0, () -> open(Page.COMMANDS, "Commands"));
-                option("Fake Coords: " + onOff(c.fakeCoords), 0, () -> {
-                    if (c.fakeCoords) toggle(() -> c.fakeCoords = false);
-                    else minecraft.setScreen(new FakeCoordsScreen(this));
-                });
             }
             case MARKERS -> {
                 int color = Math.floorMod(c.markerColor, COLORS.length);
                 option("New Markers: " + onOff(!Markers.hidden), 0, () -> toggle(() -> Markers.hidden = !Markers.hidden));
                 option("Color: " + COLOR_NAMES[color], 0, () -> toggle(() -> c.markerColor = (color + 1) % COLORS.length));
+                option("Name: " + onOff(c.showName), 0, () -> toggle(() -> c.showName = !c.showName));
+                option("Distance: " + onOff(c.showDistance), 0, () -> toggle(() -> c.showDistance = !c.showDistance));
+                option("Highlight Block: " + onOff(c.highlight), 0, () -> toggle(() -> c.highlight = !c.highlight));
+                option("Beam: " + onOff(c.beam), 0, () -> toggle(() -> c.beam = !c.beam));
+                option("Size: " + new String[] {"Small", "Medium", "Large"}[Math.floorMod(c.markerSize, 3)], 0,
+                    () -> toggle(() -> c.markerSize = (c.markerSize + 1) % 3));
+                option("Opacity: " + (4 - Math.floorMod(c.opacity, 4)) * 25 + "%", 0,
+                    () -> toggle(() -> c.opacity = (c.opacity + 1) % 4));
+                int range = RANGES[Math.floorMod(c.maxRange, RANGES.length)];
+                option("Max Range: " + (range == 0 ? "Unlimited" : range + "m"), 0,
+                    () -> toggle(() -> c.maxRange = (c.maxRange + 1) % RANGES.length));
+                option("Text Background: " + onOff(c.textBackground), 0,
+                    () -> toggle(() -> c.textBackground = !c.textBackground));
+                option("Edge Arrows: " + onOff(c.edgeArrows), 0, () -> toggle(() -> c.edgeArrows = !c.edgeArrows));
             }
             case WAYPOINTS -> {
                 option("Add Here...", GREEN, () -> {
@@ -65,10 +77,36 @@ public class ConfigScreen extends Screen {
             }
             case MESSAGES -> {
                 option("Random Messages: " + onOff(c.randomLines), 0, () -> toggle(() -> c.randomLines = !c.randomLines));
+                option("Fake Coords: " + onOff(c.fakeCoords), c.fakeCoords ? GOLD : 0,
+                    () -> toggle(() -> c.fakeCoords = !c.fakeCoords));
                 option("Edit Messages...", 0, () -> minecraft.setScreen(new LinesScreen(this)));
                 option("Nether/OW Coords: " + onOff(c.otherCoords), 0, () -> toggle(() -> c.otherCoords = !c.otherCoords));
             }
             case COMMANDS -> { }
+            case BUTTONS -> {
+                String[] names = {"Green", "Aqua", "Gold", "Red", "White"};
+                int color = Math.floorMod(c.buttonColor, names.length);
+                option("[+] Button: " + onOff(c.chatButtons), 0, () -> toggle(() -> c.chatButtons = !c.chatButtons));
+                option("Two-Number Coords: " + onOff(c.twoNumbers), 0, () -> toggle(() -> c.twoNumbers = !c.twoNumbers));
+                option("Button Color: " + names[color], 0, () -> toggle(() -> c.buttonColor = (color + 1) % names.length));
+            }
+            case DEATH -> {
+                option("Death Prompt: " + onOff(c.deathPrompt), 0, () -> toggle(() -> c.deathPrompt = !c.deathPrompt));
+                option("Death Coords: " + onOff(c.deathChat), 0, () -> toggle(() -> c.deathChat = !c.deathChat));
+                option("Auto Save: " + onOff(c.autoDeath), 0, () -> toggle(() -> c.autoDeath = !c.autoDeath));
+            }
+            case WHISPER -> {
+                option("Delay: " + (1 + Math.floorMod(c.whisperDelay, 3)) + "s", 0,
+                    () -> toggle(() -> c.whisperDelay = (c.whisperDelay + 1) % 3));
+                option("Goofy Lines: " + onOff(c.whisperLines), 0, () -> toggle(() -> c.whisperLines = !c.whisperLines));
+                option("Confirm Everyone: " + onOff(c.confirmEveryone), 0,
+                    () -> toggle(() -> c.confirmEveryone = !c.confirmEveryone));
+            }
+            case CONVERT -> {
+                option("Open Converter...", AQUA, () -> minecraft.setScreen(new ConvertScreen(this))).active = inGame;
+                option("Auto Copy: " + onOff(c.autoCopy), 0, () -> toggle(() -> c.autoCopy = !c.autoCopy));
+                option("Copy As: " + (c.commaCopy ? "1, 2, 3" : "1 2 3"), 0, () -> toggle(() -> c.commaCopy = !c.commaCopy));
+            }
         }
         addRenderableWidget(new NeonButton(width / 2 - 100, height - 27, 200, 20, "Done", 0, this::onClose));
     }

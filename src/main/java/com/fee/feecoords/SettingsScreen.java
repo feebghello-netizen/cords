@@ -6,7 +6,6 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
@@ -53,7 +52,7 @@ public class SettingsScreen extends Screen {
                 }));
         }
         addRenderableWidget(new NeonButton(left, height - 28, 150, 20, "\u2328 change keys", CYAN,
-            () -> minecraft.setScreen(new KeyBindsScreen(this, minecraft.options))));
+            () -> minecraft.setScreen(new KeysScreen(this))));
         addRenderableWidget(new NeonButton(left + 158, height - 28, 150, 20, "done \u2714", PURPLE, this::onClose));
     }
 

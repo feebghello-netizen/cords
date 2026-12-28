@@ -16,10 +16,13 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 
 public class ChatWaypoints {
-    // "12 110 100", "12, 110, 100" or "X: 12 Y: 110 Z: 100"
+    // Two numbers are X Z, three are X Y Z; commas and x: y: z: labels are fine.
+    // Skips times like 12:30, decimals and digits inside names.
+    private static final String NUM = "(-?\\d{1,8})";
+    private static final String SEP = "(?:\\s*,\\s*|\\s+)(?:[yz][:=]?\\s*)?";
     private static final Pattern COORDS = Pattern.compile(
-        "(?<![\\w.-])(?:x[:=]?\\s*)?(-?\\d{1,8})(?:\\s*,\\s*|\\s+)(?:y[:=]?\\s*)?(-?\\d{1,3})"
-        + "(?:\\s*,\\s*|\\s+)(?:z[:=]?\\s*)?(-?\\d{1,8})(?![\\w.])", Pattern.CASE_INSENSITIVE);
+        "(?<![\\w.:/-])(?:x[:=]?\\s*)?" + NUM + SEP + NUM + "(?:" + SEP + NUM + ")?(?![\\w:/]|\\.\\d)",
+        Pattern.CASE_INSENSITIVE);
     private static Screen pending;
 
     public static void init() {
@@ -44,6 +47,11 @@ public class ChatWaypoints {
             dispatcher.register(ClientCommandManager.literal("feewp")
                 .then(ClientCommandManager.argument("x", IntegerArgumentType.integer())
                 .then(ClientCommandManager.argument("y", IntegerArgumentType.integer())
+                .executes(c -> {
+                    pending = new AddWaypointScreen(IntegerArgumentType.getInteger(c, "x"),
+                        c.getSource().getPlayer().blockPosition().getY(), IntegerArgumentType.getInteger(c, "y"));
+                    return 1;
+                })
                 .then(ClientCommandManager.argument("z", IntegerArgumentType.integer())
                 .executes(c -> {
                     pending = new AddWaypointScreen(IntegerArgumentType.getInteger(c, "x"),
@@ -82,16 +90,20 @@ public class ChatWaypoints {
     }
 
     private static Component withButtons(Component message) {
+        var config = FeeCoords.config;
+        if (!config.chatButtons) return message;
+        ChatFormatting[] colors = {ChatFormatting.GREEN, ChatFormatting.AQUA, ChatFormatting.GOLD,
+            ChatFormatting.RED, ChatFormatting.WHITE};
+        ChatFormatting color = colors[Math.floorMod(config.buttonColor, colors.length)];
         Matcher m = COORDS.matcher(message.getString());
         MutableComponent out = null;
         int found = 0;
         while (found < 2 && m.find()) {
-            int y = Integer.parseInt(m.group(2));
-            if (y < -64 || y > 320) continue;
-            String coords = m.group(1) + " " + y + " " + m.group(3);
+            if (m.group(3) == null && !config.twoNumbers) continue;
+            String coords = m.group(1) + " " + m.group(2) + (m.group(3) == null ? "" : " " + m.group(3));
             if (out == null) out = message.copy();
-            out.append(Component.literal(" [+WP]").withStyle(style -> style
-                .withColor(ChatFormatting.GREEN)
+            out.append(Component.literal(" [+]").withStyle(style -> style
+                .withColor(color)
                 .withClickEvent(new ClickEvent.RunCommand("/feewp " + coords))));
             found++;
         }

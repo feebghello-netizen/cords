@@ -9,6 +9,7 @@ public class WaypointsScreen extends Screen {
     private final Screen parent;
     private List<LunarWaypoints.Row> rows = List.of();
     private int scroll = 0;
+    private boolean confirmDelete = false;
 
     public WaypointsScreen(Screen parent) {
         super(Component.literal("Waypoints"));
@@ -18,7 +19,7 @@ public class WaypointsScreen extends Screen {
     @Override
     protected void init() {
         rows = LunarWaypoints.list(minecraft);
-        int left = width / 2 - 160, fit = Math.max(1, (height - 76) / 22);
+        int left = width / 2 - 160, fit = Math.max(1, (height - 100) / 22);
         scroll = Math.max(0, Math.min(scroll, rows.size() - fit));
         for (int i = scroll; i < Math.min(rows.size(), scroll + fit); i++) {
             var w = rows.get(i);
@@ -34,12 +35,27 @@ public class WaypointsScreen extends Screen {
                 rebuildWidgets();
             }));
         }
-        addRenderableWidget(new NeonButton(left, height - 28, 156, 20, "+ Add waypoint", 0xFF55FF55, () -> {
+        boolean onServer = minecraft.getCurrentServer() != null;
+        addRenderableWidget(new NeonButton(left, height - 52, 77, 20, "+ Add", 0xFF55FF55, () -> {
             if (minecraft.player == null) return;
             var pos = minecraft.player.blockPosition();
             minecraft.setScreen(new AddWaypointScreen(pos.getX(), pos.getY(), pos.getZ()));
-        }));
-        addRenderableWidget(new NeonButton(left + 164, height - 28, 156, 20, "Done", 0xFFEDEDED, this::onClose));
+        })).active = onServer;
+        addRenderableWidget(new NeonButton(left + 81, height - 52, 77, 20, "Hide All", 0, () -> setAll(false)));
+        addRenderableWidget(new NeonButton(left + 162, height - 52, 77, 20, "Show All", 0, () -> setAll(true)));
+        // Two clicks, and only for the server you are on
+        addRenderableWidget(new NeonButton(left + 243, height - 52, 77, 20,
+            confirmDelete ? "Sure?" : "Delete All", 0xFFFF5555, () -> {
+                if (confirmDelete) rows.forEach(w -> LunarWaypoints.delete(w.id()));
+                confirmDelete = !confirmDelete;
+                rebuildWidgets();
+            })).active = onServer && !rows.isEmpty();
+        addRenderableWidget(new NeonButton(left + 82, height - 27, 156, 20, "Done", 0, this::onClose));
+    }
+
+    private void setAll(boolean visible) {
+        rows.forEach(w -> LunarWaypoints.setVisible(w.id(), visible));
+        rebuildWidgets();
     }
 
     @Override
@@ -57,16 +73,17 @@ public class WaypointsScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);
-        int left = width / 2 - 160, fit = Math.max(1, (height - 76) / 22);
+        int left = width / 2 - 160, fit = Math.max(1, (height - 100) / 22);
         g.drawCenteredString(font, title, width / 2, 16, 0xFFEDEDED);
         for (int i = scroll; i < Math.min(rows.size(), scroll + fit); i++) {
             var w = rows.get(i);
             String where = w.dim() == -1 ? "Nether" : w.dim() == 1 ? "End" : "OW";
-            String text = w.name() + "  " + w.x() + " " + w.y() + " " + w.z() + "  " + where;
+            String from = minecraft.getCurrentServer() == null ? "  @" + LunarWaypoints.SERVER_OF.get(w.id()) : "";
+            String text = w.name() + "  " + w.x() + " " + w.y() + " " + w.z() + "  " + where + from;
             g.drawString(font, font.plainSubstrByWidth(text, 168), left, 42 + (i - scroll) * 22,
                 w.visible() ? 0xFFEDEDED : 0xFF6A6A6A);
         }
-        if (rows.isEmpty()) g.drawCenteredString(font, "No waypoints on this server", width / 2, height / 2, 0xFF8A8A8A);
+        if (rows.isEmpty()) g.drawCenteredString(font, "No waypoints found", width / 2, height / 2, 0xFF8A8A8A);
     }
 
     @Override

@@ -48,8 +48,10 @@ public class ConvertScreen extends Screen {
             int nx = toNether ? Math.floorDiv(ix, 8) : ix * 8;
             int nz = toNether ? Math.floorDiv(iz, 8) : iz * 8;
             String coords = nx + " " + iy + " " + nz;
-            minecraft.keyboardHandler.setClipboard(coords);
-            result = (toNether ? "Nether: " : "Overworld: ") + coords + " (copied)";
+            if (FeeCoords.config.autoCopy) {
+                minecraft.keyboardHandler.setClipboard(FeeCoords.config.commaCopy ? coords.replace(" ", ", ") : coords);
+            }
+            result = (toNether ? "Nether: " : "Overworld: ") + coords + (FeeCoords.config.autoCopy ? " (copied)" : "");
             wx = nx; wy = iy; wz = nz; wdim = toNether ? -1 : 0;
             waypoint.active = true;
         } catch (NumberFormatException e) {

@@ -32,10 +32,13 @@ public class FeeCoords implements ClientModInitializer {
         public String players = "";
         public boolean randomLines = true;
         public boolean otherCoords = true;
-        public int markerColor = 0;
         public boolean fakeCoords = false;
-        public int fakeRange = 1000;
-        public String fakeX = "", fakeY = "", fakeZ = "";
+        public int markerColor = 0, markerSize = 1, opacity = 0, maxRange = 0;
+        public boolean showName = false, showDistance = true, highlight = true, beam = true;
+        public boolean textBackground = true, edgeArrows = false, deathPrompt = true, deathChat = true;
+        public boolean chatButtons = true, twoNumbers = true, autoDeath = false;
+        public boolean whisperLines = false, confirmEveryone = true, autoCopy = true, commaCopy = false;
+        public int buttonColor = 0, whisperDelay = 0;
         public java.util.List<String> lines = defaultLines();
     }
 
@@ -43,12 +46,14 @@ public class FeeCoords implements ClientModInitializer {
     public static Config config = new Config();
     private final ArrayDeque<String> queue = new ArrayDeque<>();
     private int wait = 0;
+    private long everyoneArmed = 0;
 
     @Override
     public void onInitializeClient() {
         load();
         ChatWaypoints.init();
         Markers.init();
+        Death.init();
         KeyMapping hereKey = key("key.feecoords.here", GLFW.GLFW_KEY_G);
         KeyMapping markersKey = key("key.feecoords.markers", GLFW.GLFW_KEY_Y);
         KeyMapping menuKey = key("key.feecoords.menu", GLFW.GLFW_KEY_N);
@@ -61,11 +66,11 @@ public class FeeCoords implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (publicKey.consumeClick()) {
-                if (client.player != null) client.player.connection.sendChat(goofyLine() + " " + text(client, true));
+                if (client.player != null) client.player.connection.sendChat(goofyLine() + " " + outsiderText(client));
             }
             while (privateKey.consumeClick()) {
                 if (client.player == null || !queue.isEmpty()) continue;
-                String text = text(client, false);
+                String text = (config.whisperLines ? goofyLine() + " " : "") + text(client);
                 for (String name : config.players.split("[,\\s]+")) {
                     if (name.matches("\\.?[A-Za-z0-9_]{1,16}")) queue.add("msg " + name + " " + text);
                 }
@@ -82,7 +87,14 @@ public class FeeCoords implements ClientModInitializer {
                     client.player.displayClientMessage(Component.literal("FeeCoords: stopped"), false);
                     continue;
                 }
-                String text = text(client, true);
+                // First press arms it, a second press within 5 seconds sends
+                if (config.confirmEveryone && System.currentTimeMillis() - everyoneArmed > 5000) {
+                    everyoneArmed = System.currentTimeMillis();
+                    client.player.displayClientMessage(Component.literal("FeeCoords: press again to whisper everyone"), false);
+                    continue;
+                }
+                everyoneArmed = 0;
+                String text = outsiderText(client);
                 String me = client.player.getGameProfile().name();
                 for (var info : client.player.connection.getOnlinePlayers()) {
                     String name = info.getProfile().name();
@@ -110,7 +122,7 @@ public class FeeCoords implements ClientModInitializer {
             // One /msg per second so servers do not kick for spam
             if (wait == 0 && client.player != null && !queue.isEmpty()) {
                 client.player.connection.sendCommand(queue.poll());
-                wait = 20;
+                wait = 20 * (1 + Math.floorMod(config.whisperDelay, 3));
             }
         });
         // Never carry unsent messages over to another server
@@ -128,9 +140,13 @@ public class FeeCoords implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY =
         KeyMapping.Category.register(Identifier.fromNamespaceAndPath("feecoords", "main"));
 
+    static final java.util.List<KeyMapping> KEYS = new java.util.ArrayList<>();
+
     private static KeyMapping key(String id, int code) {
-        return KeyBindingHelper.registerKeyBinding(
+        KeyMapping mapping = KeyBindingHelper.registerKeyBinding(
             new KeyMapping(id, InputConstants.Type.KEYSYM, code, CATEGORY));
+        KEYS.add(mapping);
+        return mapping;
     }
 
     private static int lastLine = -1;
@@ -146,18 +162,21 @@ public class FeeCoords implements ClientModInitializer {
         return config.lines.get(pick);
     }
 
-    // allowFake is false for trusted players, who always get the real spot
-    private static String text(Minecraft client, boolean allowFake) {
+    // Public and everyone messages only: trusted players always get the real spot
+    private static String outsiderText(Minecraft client) {
+        if (!config.fakeCoords) return text(client);
+        // Not based on where you are, so it gives nothing away
+        var random = ThreadLocalRandom.current();
+        int x = random.nextInt(-5000, 5001), y = random.nextInt(60, 91), z = random.nextInt(-5000, 5001);
+        if (!config.otherCoords) return x + " " + y + " " + z + " (overworld)";
+        return "Overworld: " + x + " " + y + " " + z
+            + " | Nether: " + Math.floorDiv(x, 8) + " " + y + " " + Math.floorDiv(z, 8);
+    }
+
+    private static String text(Minecraft client) {
         var pos = client.player.blockPosition();
         String dim = client.player.level().dimension().identifier().getPath();
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
-        if (allowFake && config.fakeCoords) {
-            // Always reported as Overworld, so nothing about the real spot gets out
-            dim = "overworld";
-            x = fake(config.fakeX, -config.fakeRange, config.fakeRange);
-            y = fake(config.fakeY, 60, 90);
-            z = fake(config.fakeZ, -config.fakeRange, config.fakeRange);
-        }
         if (!config.otherCoords) return x + " " + y + " " + z + " (" + dim + ")";
         if (dim.equals("overworld")) {
             return "Overworld: " + x + " " + y + " " + z
@@ -167,15 +186,6 @@ public class FeeCoords implements ClientModInitializer {
             return "Nether: " + x + " " + y + " " + z + " | Overworld: " + x * 8 + " " + y + " " + z * 8;
         }
         return "End: " + x + " " + y + " " + z;
-    }
-
-    private static int fake(String fixed, int min, int max) {
-        try {
-            if (!fixed.isEmpty()) return Integer.parseInt(fixed);
-        } catch (NumberFormatException e) {
-            // Hand-edited settings file: fall back to random
-        }
-        return ThreadLocalRandom.current().nextInt(min, max + 1);
     }
 
     private static void load() {

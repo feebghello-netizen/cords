@@ -37,6 +37,8 @@ public class LunarWaypoints {
         EDITS.put(id, new Row(id, name, x, y, z, dim, true, false));
     }
 
+    public static final Map<String, String> SERVER_OF = new HashMap<>();
+
     public record Row(String id, String name, int x, int y, int z, int dim, boolean visible, boolean fresh) {}
 
     private static String server(Minecraft mc) {
@@ -46,14 +48,17 @@ public class LunarWaypoints {
     /** Lunar's waypoints for this server, plus the ones added since the game started. */
     public static synchronized List<Row> list(Minecraft mc) {
         List<Row> rows = new ArrayList<>();
-        if (mc.getCurrentServer() == null) return rows;
-        String server = server(mc);
+        // On a server: that server only. Title screen or singleplayer: every server.
+        String server = mc.getCurrentServer() == null ? null : server(mc);
         try {
             JsonObject all = child(JsonParser.parseString(Files.readString(FILE)).getAsJsonObject(), "waypoints");
-            for (String key : new String[] {server, server + ":25565"}) {
-                if (!all.has(key)) continue;
-                for (Map.Entry<String, JsonElement> e : child(all.getAsJsonObject(key), "").entrySet()) {
+            for (Map.Entry<String, JsonElement> s : all.entrySet()) {
+                if (server != null && !s.getKey().equals(server) && !s.getKey().equals(server + ":25565")) continue;
+                // Includes custom server worlds, which Lunar keeps in separate maps
+                for (Map.Entry<String, JsonElement> world : s.getValue().getAsJsonObject().entrySet())
+                for (Map.Entry<String, JsonElement> e : world.getValue().getAsJsonObject().entrySet()) {
                     String id = e.getKey();
+                    SERVER_OF.put(id, s.getKey().substring(s.getKey().indexOf(':') + 1));
                     if (DELETE.contains(id)) continue;
                     JsonObject w = e.getValue().getAsJsonObject();
                     JsonObject at = w.getAsJsonObject("location");
@@ -156,12 +161,21 @@ public class LunarWaypoints {
                 w.addProperty("dimension", p.dim());
                 w.addProperty("dimensionKey", p.dim() == -1 ? "minecraft:the_nether"
                     : p.dim() == 1 ? "minecraft:the_end" : "minecraft:overworld");
-                w.add("renderConfig", json("{'showBeam':true,'showText':true,'showDistance':true,"
-                    + "'highlightBlock':true,'icon':'PI_MAP_PIN_SOLID','color':{'value':-1754827}}"));
+                // Marker settings carry over to the Lunar waypoint
+                var c = FeeCoords.config;
+                JsonObject style = json("{'icon':'PI_MAP_PIN_SOLID','color':{}}");
+                style.addProperty("showBeam", c.beam);
+                style.addProperty("showText", c.showName);
+                style.addProperty("showDistance", c.showDistance);
+                style.addProperty("highlightBlock", c.highlight);
+                style.getAsJsonObject("color").addProperty("value",
+                    0xFF000000 | ConfigScreen.COLORS[Math.floorMod(c.markerColor, ConfigScreen.COLORS.length)]);
+                w.add("renderConfig", style);
                 list.add(id, w);
             }
             for (Map.Entry<String, JsonElement> serverEntry : all.entrySet()) {
-                JsonObject list = child(serverEntry.getValue().getAsJsonObject(), "");
+                for (Map.Entry<String, JsonElement> world : serverEntry.getValue().getAsJsonObject().entrySet()) {
+                JsonObject list = world.getValue().getAsJsonObject();
                 for (String id : DELETE) list.remove(id);
                 for (Row r : EDITS.values()) {
                     if (!list.has(r.id())) continue;
@@ -177,6 +191,7 @@ public class LunarWaypoints {
                 }
                 for (String id : HIDE) if (list.has(id)) list.getAsJsonObject(id).addProperty("visible", false);
                 for (String id : SHOW) if (list.has(id)) list.getAsJsonObject(id).addProperty("visible", true);
+            }
             }
             Files.writeString(FILE, new Gson().toJson(root));
             PENDING.clear();
